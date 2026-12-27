@@ -56,6 +56,8 @@ Read the relevant phase before starting a ticket. Current status is in README.md
 ## Privacy
 
 - Videos, landmarks, metrics, history and IDs stay on this machine. Private files go in `data/`.
+- Benchmark clips are listed in `data/clips/manifest.json`. Reports use clip IDs only, never file
+  names, techniques or notes from that list.
 - Never commit private media or secrets. `shared/fixtures/` is for synthetic or cleared data only.
 - Gemini (Phase 7) may receive only generic, non-personal wording requests, and the app must work
   without it.

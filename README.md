@@ -60,6 +60,21 @@ The result is saved in `data/previews/`, which Git ignores. The dancer's left si
 right side is blue. Points the model could not find are left out. Add `--mirrored` if the video is a
 mirror view, or `--help` for all options.
 
+## List clips for the benchmark
+
+Put videos you have permission to use in `data/clips/`, then describe each one:
+
+    conda activate balletlab
+    cd backend
+    python -m motion_engine.benchmark.clips add ../data/clips/turn.mp4 \
+        --dancer dancer-01 --group session-01 --family turns --view front \
+        --trait fast_rotation --trait feet_visible \
+        --source own_recording --i-have-permission
+    python -m motion_engine.benchmark.clips check
+
+Use the same `--group` for clips from one recording session. `check` verifies the files and shows
+what is still missing. The videos and the list stay on this machine.
+
 ## Test
 
     conda activate balletlab
