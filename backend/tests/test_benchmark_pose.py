@@ -7,15 +7,13 @@ from motion_engine.benchmark import pose as benchmark
 from motion_engine.benchmark.clips import (
     Clip,
     ClipDescription,
-    Permission,
-    Source,
-    View,
     add_clip,
     load_manifest,
 )
 from motion_engine.benchmark.measure import RunResult, landmark_group, measure_run
 from motion_engine.benchmark.pose import Experiment, coverage, main, warm_latencies
 from motion_engine.contracts.landmarks import LANDMARK_NAMES, LandmarkConvention
+from motion_engine.media import Permission, Source, View
 from motion_engine.pose.factory import ESTIMATOR_NAMES
 from motion_engine.pose.models import ALL_MODELS
 from tests.synthetic_video import damage_middle, write_video

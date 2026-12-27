@@ -8,28 +8,15 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from motion_engine.contracts.pose import PoseSequence
 from motion_engine.pose.base import PoseEstimator
 from motion_engine.pose.factory import ESTIMATOR_NAMES, create_estimator
-from motion_engine.pose.video import DecodeReport, VideoError, VideoReader
+from motion_engine.pose.sequence import read_poses
+from motion_engine.pose.video import DecodeReport, VideoError
 from motion_engine.report.data import report_data
 from motion_engine.report.page import render
 from motion_engine.summary.metrics import summarize_motion
 
 DEFAULT_OUTPUT_DIR: Final = Path(__file__).resolve().parents[3] / "data" / "reports"
-
-
-def read_poses(
-    source: Path, estimator: PoseEstimator, *, mirrored: bool = False
-) -> tuple[PoseSequence, DecodeReport]:
-    with VideoReader(source, mirrored=mirrored) as video:
-        frames = tuple(estimator.estimate(frame) for frame in video)
-        if not frames:
-            raise VideoError(f"no readable frames in {source.name}")
-        sequence = PoseSequence(
-            source_fps=video.average_fps, sampling_policy="every_frame", frames=frames
-        )
-        return sequence, video.report
 
 
 def reading_problems(report: DecodeReport) -> list[str]:

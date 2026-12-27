@@ -14,7 +14,17 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from motion_engine.pose.video import VideoError, VideoReader
+from motion_engine.media import (
+    Measured,
+    Permission,
+    Record,
+    Source,
+    View,
+    describe,
+    file_digest,
+    measure,
+)
+from motion_engine.pose.video import VideoError
 
 CLIPS_DIR: Final = Path(__file__).resolve().parents[3] / "data" / "clips"
 MANIFEST_NAME: Final = "manifest.json"
@@ -23,15 +33,6 @@ VIDEO_SUFFIXES: Final = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm"}
 DANCER_PATTERN: Final = r"^dancer-\d{2}$"
 """A fixed shape, so a real name cannot be entered by mistake."""
 SLUG_PATTERN: Final = r"^[a-z0-9]+(-[a-z0-9]+)*$"
-
-
-class View(StrEnum):
-    FRONT = "front"
-    BACK = "back"
-    SIDE = "side"
-    DIAGONAL = "diagonal"
-    CHANGING = "changing"
-    UNKNOWN = "unknown"
 
 
 class Trait(StrEnum):
@@ -43,47 +44,7 @@ class Trait(StrEnum):
     FEET_VISIBLE = "feet_visible"
 
 
-class Source(StrEnum):
-    OWN_RECORDING = "own_recording"
-    SHARED_WITH_ME = "shared_with_me"
-    LICENSED = "licensed"
-
-
-class _Record(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
-
-
-class Permission(_Record):
-    """Why this clip may be used. Everyone visible in it must have agreed."""
-
-    source: Source
-    confirmed_on: date
-    note: str | None = None
-    """Who agreed and to what, or the license and where it is published."""
-
-    @model_validator(mode="after")
-    def _others_material_needs_a_note(self) -> Self:
-        if self.source is not Source.OWN_RECORDING and not (self.note or "").strip():
-            raise ValueError(f"a note is required when the source is {self.source}")
-        return self
-
-
-class Measured(_Record):
-    """Read from the file, never typed in."""
-
-    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    width: int = Field(gt=0)
-    height: int = Field(gt=0)
-    rotation_applied_degrees: Literal[0, 90, 180, 270]
-    duration_ms: float = Field(ge=0)
-    """Time from the first readable frame to the last."""
-    average_fps: float | None = Field(gt=0)
-    frames: int = Field(gt=0)
-    damaged_frames: int = Field(ge=0)
-    ended_early: bool
-
-
-class Clip(_Record):
+class Clip(Record):
     clip_id: str = Field(pattern=r"^clip-\d{3,}$")
     file: str
     """Path relative to the clips folder."""
@@ -107,7 +68,7 @@ class Clip(_Record):
         return self
 
 
-class ClipManifest(_Record):
+class ClipManifest(Record):
     schema_version: Literal["1"] = "1"
     next_number: int = Field(default=1, ge=1)
     """IDs are never reused, so old reports cannot end up pointing at a different clip."""
@@ -150,11 +111,6 @@ class ManifestError(Exception):
     """The requested change or the stored manifest is not usable."""
 
 
-def file_digest(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
-
-
 def load_manifest(folder: Path) -> ClipManifest:
     path = folder / MANIFEST_NAME
     if not path.exists():
@@ -169,35 +125,6 @@ def save_manifest(folder: Path, manifest: ClipManifest) -> None:
     partial = folder / f".{MANIFEST_NAME}.partial"
     partial.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8")
     partial.replace(folder / MANIFEST_NAME)
-
-
-def describe(error: ValidationError) -> str:
-    return "\n".join(
-        f"  {'.'.join(str(part) for part in item['loc']) or 'manifest'}: {item['msg']}"
-        for item in error.errors()
-    )
-
-
-def measure(path: Path) -> Measured:
-    """Read the whole video once. Only one frame is in memory at a time."""
-    with VideoReader(path) as video:
-        first = last = None
-        for frame in video:
-            first = first or frame.info
-            last = frame.timestamp_ms
-        if first is None or last is None:
-            raise VideoError(f"no readable frames in {path.name}")
-        return Measured(
-            sha256=file_digest(path),
-            width=first.width,
-            height=first.height,
-            rotation_applied_degrees=video.rotation_applied_degrees,
-            duration_ms=round(last, 3),
-            average_fps=video.average_fps,
-            frames=video.report.decoded,
-            damaged_frames=video.report.undecodable + video.report.bad_timestamps,
-            ended_early=video.report.ended_early,
-        )
 
 
 def add_clip(folder: Path, video: Path, description: ClipDescription) -> Clip:

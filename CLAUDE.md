@@ -42,6 +42,8 @@ Read the relevant phase before starting a ticket. Current status is in README.md
   up, true left and right even for mirror views, and NaN where a landmark is missing.
 - Summaries use `MetricResult`: a missing value is None with a reason. Test new measurements against
   the known answers in `shared/fixtures/motions.json`.
+- `motion_engine/references` stores reference performances in `data/references/`: raw estimator output,
+  never features. A reference is not a recognition example and not proof of correct technique.
 - `frontend/src`: React and TypeScript. UI in `features/`, API calls in `services/`.
 - The browser calls `/api` on its own origin and Vite proxies it. Do not add permissive CORS.
 - The API binds to 127.0.0.1 only. Validate origins on WebSockets and limit upload sizes when added.

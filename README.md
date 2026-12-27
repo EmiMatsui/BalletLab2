@@ -2,9 +2,10 @@
 
 A local, single-user web app for analyzing ballet movement from video.
 
-**Status: Phases 1 (pose estimation) and 2 (motion analysis) in progress.** The web app only shows whether the backend is
+**Status: Phase 3 (comparison with a reference) in progress. Phases 1 and 2 are built, but still need
+real dance clips.** The web app only shows whether the backend is
 connected. From the command line, you can draw the skeleton found by MediaPipe or RTMW on a video, and create a
-report of what moved and when. Motion analysis has not been tested on real dance clips. See the
+report of what moved and when, and store reference performances. Comparing with them does not exist yet. Motion analysis has not been tested on real dance clips. See the
 [implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
 
 ## Requirements
@@ -77,6 +78,22 @@ The report describes movement in the picture. It does not name steps or judge te
 keep it in `data/reports/`, which Git ignores. The options are the same as for the preview. Expect to
 need up to about 150 MB of memory per minute of video, on top of the pose model.
 
+## Store a reference performance
+
+A reference is a performance to compare others with, such as a teacher's demonstration or your own
+earlier attempt:
+
+    conda activate balletlab
+    cd backend
+    python -m motion_engine.references add ../data/turn.mp4 --view front --camera fixed \
+        --label "Slow turn" --source own_recording --i-have-permission
+    python -m motion_engine.references list
+
+The label is optional. Add `--expert-approved-by "my teacher"` if someone qualified agreed that it is a
+good example. Use `update ref-001 VIDEO` to add a newer recording and `remove ref-001` to delete the
+reference and its poses. The poses are saved in `data/references/`, which Git ignores. Videos are never
+copied, changed or deleted.
+
 ## List clips for the benchmark
 
 Put videos you have permission to use in `data/clips/`, then describe each one:
@@ -117,7 +134,7 @@ need the pose models are skipped if the models are not downloaded.
 | Path | Contents |
 |---|---|
 | `backend/app/` | FastAPI application |
-| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation and reports |
+| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation, reports and references |
 | `backend/tests/` | Backend tests |
 | `frontend/` | React, TypeScript and Vite application |
 | `shared/fixtures/` | Synthetic or cleared test data |
