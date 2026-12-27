@@ -1,0 +1,57 @@
+# Ballet Lab 2.0
+
+Local, single-user ballet motion analysis app. The authoritative specification is
+[docs/BalletLab_2.0_Local_First_Implementation_Plan.md](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
+Read the relevant phase before starting a ticket. Current status is in README.md.
+
+## Working rules
+
+- Work on one ticket at a time, only in the phase the user asked for. Stop at each gate and report.
+- Greenfield: never access, copy from or modify the old BalletLab repository.
+- Create modules, dependencies and database tables only when the current ticket needs them.
+- Run real tests. Never invent results, metrics or capabilities; record failures and blockers.
+- Ask before paid services, large downloads, uncertain licenses, destructive actions, deployment,
+  or sending personal data anywhere.
+- Record significant decisions in docs/decisions and experiments in docs/experiments, using the
+  templates there.
+
+## Environment
+
+- MacBook Air M1, 8 GB RAM. Native arm64 only. One heavy process and one loaded model at a time.
+- Use the Conda environment `balletlab` (Python 3.11), not the venv the plan mentions and not the
+  similarly named `ballet_lab`. Pin Python dependencies in environment.yml.
+- Backend port 8010, frontend port 5183. If a port is busy, do not stop someone else's process.
+
+## Commands
+
+    conda activate balletlab
+    ./scripts/check.sh                 # all lint, type, test and build checks
+    cd backend && python -m app        # API
+    cd backend && python -m pytest     # backend tests
+    cd frontend && npm run dev         # web app
+    cd frontend && npm test            # frontend tests
+
+## Architecture
+
+- `backend/app`: FastAPI. Routes in `api/`, Pydantic models in `schemas/`, all under `/api/v1`.
+- `frontend/src`: React and TypeScript. UI in `features/`, API calls in `services/`.
+- The browser calls `/api` on its own origin and Vite proxies it. Do not add permissive CORS.
+- The API binds to 127.0.0.1 only. Validate origins on WebSockets and limit upload sizes when added.
+
+## Domain rules
+
+- One universal motion engine. No per-technique algorithms or hardcoded ballet steps.
+- Recognition, reference similarity and technique correctness are three different things.
+- UNKNOWN is a valid label. Missing or invalid data stays null; never fill it in silently.
+- Map landmarks by name and model convention, never by shared index across models.
+- Keep 2D, model-estimated 3D, camera-relative and body-relative data distinct.
+- Compare only compatible model, coordinate and feature versions.
+- Raw distances are not probabilities. No universal score, medical judgment, or force or true
+  center-of-mass claim from monocular video.
+
+## Privacy
+
+- Videos, landmarks, metrics, history and IDs stay on this machine. Private files go in `data/`.
+- Never commit private media or secrets. `shared/fixtures/` is for synthetic or cleared data only.
+- Gemini (Phase 7) may receive only generic, non-personal wording requests, and the app must work
+  without it.

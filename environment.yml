@@ -1,0 +1,18 @@
+# Phase 0 dependencies only. Add ML/video/database packages in the phase that needs them.
+name: balletlab
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      # Runtime
+      - fastapi==0.168.5
+      - uvicorn==0.58.0
+      - pydantic==2.14.4
+      - pydantic-settings==2.16.4
+      # Development
+      - httpx2==2.18.2
+      - pytest==9.2.0
+      - ruff==0.17.8
+      - mypy==2.5.0

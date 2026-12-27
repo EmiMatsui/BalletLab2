@@ -1,0 +1,63 @@
+# Ballet Lab 2.0
+
+A local, single-user web app for analyzing ballet movement from video.
+
+**Status: Phase 0 (foundation).** The backend, frontend and their connection work. There is no
+video input, pose estimation or motion analysis yet. See the
+[implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
+
+## Requirements
+
+- macOS on Apple silicon
+- Conda
+- Node.js 22.12 or later in the 22 series, 24, or 26 and later
+
+## Setup
+
+From the repository root:
+
+    conda env create -f environment.yml    # first time
+    conda env update -f environment.yml    # if the balletlab environment already exists
+    cd frontend && npm ci
+
+No `.env` file is needed. To change ports, copy `.env.example` to `.env` and edit it.
+
+## Run
+
+Terminal 1, the API:
+
+    conda activate balletlab
+    cd backend
+    python -m app
+
+Terminal 2, the web app:
+
+    cd frontend
+    npm run dev
+
+Open http://127.0.0.1:5183. The page should say "Backend connected". API documentation is at
+http://127.0.0.1:8010/docs. Press Ctrl+C in each terminal to stop.
+
+If a port is already in use, set a different one in `.env` and restart both servers.
+
+## Test
+
+    conda activate balletlab
+    ./scripts/check.sh
+
+This runs Ruff, mypy, pytest, oxlint, Vitest, the TypeScript check and a production build.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | FastAPI application and tests |
+| `frontend/` | React, TypeScript and Vite application |
+| `shared/fixtures/` | Synthetic or cleared test data |
+| `scripts/` | Development scripts |
+| `docs/` | Plan, decisions, experiments and benchmarks |
+| `data/` | Private local data, ignored by Git |
+
+## Privacy
+
+Both servers listen only on 127.0.0.1. Git ignores `data/`, `.env`, video files and model weights.
