@@ -16,6 +16,7 @@ from motion_engine.benchmark.clips import (
 from motion_engine.benchmark.measure import RunResult, landmark_group, measure_run
 from motion_engine.benchmark.pose import Experiment, coverage, main, warm_latencies
 from motion_engine.contracts.landmarks import LANDMARK_NAMES, LandmarkConvention
+from motion_engine.pose.factory import ESTIMATOR_NAMES
 from motion_engine.pose.models import ALL_MODELS
 from tests.synthetic_video import damage_middle, write_video
 from tests.test_pose_video import FakeEstimator
@@ -99,7 +100,7 @@ def test_report_is_private_saved_and_alternates_the_order(
     results = tmp_path / "results"
     assert main(["--rounds", "2"], folder=folder, results=results) == 0
 
-    assert order == ["mediapipe", "rtmw", "rtmw", "mediapipe"]
+    assert order == [*ESTIMATOR_NAMES, *reversed(ESTIMATOR_NAMES)]
     (run_folder,) = results.iterdir()
     raw = (run_folder / "results.json").read_text()
     report = (run_folder / "report.md").read_text()
@@ -151,5 +152,6 @@ def test_real_models_run_in_their_own_processes(folder: Path, tmp_path: Path) ->
     experiment = Experiment.model_validate_json(raw.read_bytes())
     assert [run.estimator.convention for runs in experiment.results.values() for run in runs] == [
         LandmarkConvention.MEDIAPIPE_POSE_33,
+        LandmarkConvention.COCO_WHOLEBODY_133,
         LandmarkConvention.COCO_WHOLEBODY_133,
     ]

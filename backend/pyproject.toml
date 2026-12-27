@@ -18,5 +18,5 @@ plugins = ["pydantic.mypy"]
 files = ["app", "motion_engine", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["mediapipe.*", "rtmlib.*"]
+module = ["mediapipe.*", "onnxruntime.*", "rtmlib.*"]
 ignore_missing_imports = true

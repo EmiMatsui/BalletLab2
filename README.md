@@ -54,11 +54,12 @@ If a port is already in use, set a different one in `.env` and restart both serv
     conda activate balletlab
     cd backend
     python -m motion_engine.pose.preview ../data/clip.mp4
-    python -m motion_engine.pose.preview ../data/clip.mp4 --estimator rtmw
+    python -m motion_engine.pose.preview ../data/clip.mp4 --estimator rtmw-coreml
 
 The result is saved in `data/previews/`, which Git ignores. The dancer's left side is orange and the
-right side is blue. Points the model could not find are left out. Add `--mirrored` if the video is a
-mirror view, or `--help` for all options.
+right side is blue. Points the model could not find are left out. `rtmw-coreml` runs
+RTMW on the GPU, and `rtmw` runs it more slowly on the CPU. Add `--mirrored` if the video is a mirror
+view, or `--help` for all options.
 
 ## List clips for the benchmark
 
@@ -83,7 +84,7 @@ After listing clips, close other heavy apps, plug in the Mac, and run:
     cd backend
     python -m motion_engine.benchmark.pose
 
-This runs MediaPipe and RTMW on every clip, three rounds each, and saves a report in
+This runs MediaPipe and both versions of RTMW on every clip, three rounds each, and saves a report in
 `data/benchmarks/`. It measures speed, memory and how often points are found, not accuracy. See
 [experiment E01](docs/experiments/E01-pose-estimators.md).
 

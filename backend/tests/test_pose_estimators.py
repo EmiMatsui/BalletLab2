@@ -1,13 +1,18 @@
 import io
+import json
 import zipfile
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from motion_engine.contracts.pose import ImageInfo
+from motion_engine.pose import onnx_session
 from motion_engine.pose.base import PoseEstimator, VideoFrame, image_landmark, largest_box
-from motion_engine.pose.models import ALL_MODELS, ModelFile, extract_payload
+from motion_engine.pose.factory import ESTIMATOR_NAMES, create_estimator
+from motion_engine.pose.models import ALL_MODELS, RTMW_M, YOLOX_TINY, ModelFile, extract_payload
+from motion_engine.pose.onnx_session import Hardware, create_session
 
 IMAGE = ImageInfo(width=200, height=100)
 
@@ -63,24 +68,15 @@ def test_only_the_model_is_read_from_an_archive() -> None:
 # The tests below run the real models. They need the downloaded files.
 
 
-def _mediapipe() -> PoseEstimator:
-    from motion_engine.pose.mediapipe_estimator import MediaPipePoseEstimator
-
-    return MediaPipePoseEstimator()
-
-
-def _rtmw() -> PoseEstimator:
-    from motion_engine.pose.rtmw_estimator import RtmwPoseEstimator
-
-    return RtmwPoseEstimator()
-
-
-@pytest.fixture(params=[_mediapipe, _rtmw], ids=["mediapipe", "rtmw"])
-def estimator(request: pytest.FixtureRequest) -> Iterator[PoseEstimator]:
+def require_models() -> None:
     if missing := [model.filename for model in ALL_MODELS if not model.path.is_file()]:
         pytest.skip(f"models not downloaded: {', '.join(missing)}")
-    create: Callable[[], PoseEstimator] = request.param
-    with create() as instance:
+
+
+@pytest.fixture(params=ESTIMATOR_NAMES)
+def estimator(request: pytest.FixtureRequest) -> Iterator[PoseEstimator]:
+    require_models()
+    with create_estimator(request.param) as instance:
         yield instance
 
 
@@ -91,10 +87,43 @@ def test_empty_scene_has_no_person(estimator: PoseEstimator) -> None:
     assert pose.landmarks == {}
     assert (pose.frame_id, pose.timestamp_ms) == (7, 33.4)
     assert pose.estimator == estimator.metadata
-    assert pose.estimator.execution_provider == "cpu"
+    assert pose.estimator.execution_provider in ("cpu", "coreml-gpu")
 
 
 def test_reset_allows_a_new_recording(estimator: PoseEstimator) -> None:
     estimator.estimate(blank_frame(timestamp_ms=1000))
     estimator.reset()
     assert estimator.estimate(blank_frame(timestamp_ms=0)).timestamp_ms == 0
+
+
+@pytest.mark.parametrize("model", [YOLOX_TINY, RTMW_M], ids=["detector", "pose"])
+def test_coreml_really_does_the_work_and_agrees_with_the_cpu(
+    model: ModelFile, tmp_path: Path
+) -> None:
+    require_models()
+    cpu = create_session(model.path, Hardware.CPU)
+    coreml = create_session(model.path, Hardware.COREML_GPU, profile_prefix=tmp_path / "profile")
+    shape = [size if isinstance(size, int) else 1 for size in cpu.get_inputs()[0].shape]
+    image = np.random.default_rng(0).normal(size=shape).astype(np.float32)
+
+    expected = cpu.run(None, {"input": image})
+    actual = coreml.run(None, {"input": image})
+
+    for left, right in zip(expected, actual, strict=True):
+        np.testing.assert_allclose(left, right, atol=0.01)
+    # A session lists Core ML even if every step falls back, so look at where the time went.
+    events = json.loads(Path(coreml.end_profiling()).read_text())
+    spent = {"CoreMLExecutionProvider": 0, "CPUExecutionProvider": 0}
+    for event in events:
+        if event.get("cat") == "Node" and (provider := event["args"].get("provider")):
+            spent[provider] += event["dur"]
+    assert spent["CoreMLExecutionProvider"] > 0.8 * sum(spent.values())
+
+
+def test_missing_coreml_is_an_error_instead_of_a_silent_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    require_models()
+    monkeypatch.setitem(onnx_session._PROVIDERS, Hardware.COREML_GPU, ["CPUExecutionProvider"])
+    with pytest.raises(RuntimeError, match="Core ML is not available"):
+        create_session(RTMW_M.path, Hardware.COREML_GPU)

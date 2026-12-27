@@ -5,12 +5,14 @@
 
 ## Baseline and candidate
 
-MediaPipe Pose Landmarker Full (baseline) and RTMW-m with YOLOX-tiny (candidate), both on CPU. See
-[decision 0002](../decisions/0002-pose-estimator-candidates.md) for versions and licenses.
+MediaPipe Pose Landmarker Full (baseline) and RTMW-m with YOLOX-tiny (candidate). RTMW runs
+twice: on the CPU (`rtmw`) and through Core ML on the GPU (`rtmw-coreml`). See
+[decision 0002](../decisions/0002-pose-estimator-candidates.md) for versions and licenses, and
+[decision 0005](../decisions/0005-coreml-for-rtmw.md) for Core ML and early figures from synthetic clips.
 
 ## Method
 
-- Both models process every frame of the same listed clips. The run stops if a clip is missing or
+- Every option processes every frame of the same listed clips. The run stops if a clip is missing or
   has changed.
 - Each model runs alone in a new process, which gives a true cold start and separate peak memory.
 - The default is three rounds with the model order reversed each round. The fanless MacBook Air
