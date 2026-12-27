@@ -146,6 +146,19 @@ def hip_displacement(camera: MotionArrays) -> tuple[FeatureSeries, FeatureSeries
     )
 
 
+def shoulder_span(motion: MotionArrays) -> FeatureSeries:
+    """How far the left shoulder is to the right of the right shoulder in the picture.
+
+    Largest when the dancer faces the camera, near zero side-on, and negative from behind. A turn
+    makes it swing, but it cannot tell which way the dancer turns. It relies on the model naming
+    left and right correctly from behind.
+    """
+    if motion.space not in _BODY_SPACES:
+        raise ValueError("this measurement needs positions in body space")
+    span = motion.of("left_shoulder")[:, 0] - motion.of("right_shoulder")[:, 0]
+    return _series(motion, "shoulder_span", Unit.TORSO_LENGTHS, span)
+
+
 # Speeds
 
 
@@ -243,7 +256,7 @@ _TOES: Final = ("foot_index", "big_toe")
 def general_features(camera: MotionArrays) -> dict[str, FeatureSeries]:
     """Measurements that apply to any movement, whether or not its name is known."""
     body = body_space(camera)
-    features: list[FeatureSeries] = [*hip_displacement(camera)]
+    features: list[FeatureSeries] = [*hip_displacement(camera), shoulder_span(body)]
     for side in ("left", "right"):
         for name, points in _ANGLES.items():
             start, joint, end = (f"{side}_{point}" for point in points)
