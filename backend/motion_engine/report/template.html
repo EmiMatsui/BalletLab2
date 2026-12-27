@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src file:; base-uri 'none'; form-action 'none'">
+<title>Motion report</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
+  /* Left is orange and right is blue, as in the skeleton preview. */
+  --left: #f47230; --right: #257de0; --moving: #00b894; --still: #c2c2c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+    --left: #e76624; --right: #338ced; --moving: #00a888; --still: #5c5c5c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 18px; margin: 40px 0 4px; }
+h3 { font-size: 14px; margin: 0; }
+p { margin: 4px 0 12px; max-width: 70ch; }
+.quiet { color: var(--ink-2); font-size: 13px; }
+.name { overflow-wrap: anywhere; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 20px; }
+.tiles b { display: block; font-size: 24px; font-weight: 600; }
+video { display: block; width: 100%; max-height: 420px; background: #000; border-radius: 8px; margin-top: 20px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); margin: 8px 0; }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.legend i.line { height: 2px; vertical-align: 4px; }
+i.unknown { background: none; border: 1px solid var(--axis); }
+svg { display: block; width: 100%; touch-action: pan-y; cursor: pointer; }
+svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg text.row { font-size: 12px; }
+svg:focus-visible, button:focus-visible { outline: 2px solid var(--right); outline-offset: 2px; }
+.scroll { overflow: auto; max-height: 460px; padding: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+th { position: sticky; top: 0; background: var(--surface); color: var(--ink-2); font-weight: 500; }
+.words { text-align: left; }
+td.none { color: var(--ink-2); }
+button.time { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+label { font-size: 13px; color: var(--ink-2); }
+select { font: inherit; margin-left: 6px; }
+#tip { position: fixed; z-index: 2; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 8px 10px; font-size: 13px; max-width: 280px; }
+#tip b { font-weight: 600; }
+#tip i { display: inline-block; width: 12px; height: 2px; vertical-align: 4px; margin-right: 6px; }
+#tip span { color: var(--ink-2); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Motion report</h1>
+  <p class="quiet name" id="source"></p>
+  <p>This page describes what moved in the picture and when. It does not name steps or judge
+  technique. Angles are angles in the picture, so turning or filming from another side changes them.</p>
+  <div id="notes"></div>
+  <div class="tiles" id="tiles"></div>
+  <video id="video" src="{{VIDEO}}" controls muted playsinline preload="metadata" hidden></video>
+
+  <h2>When things moved</h2>
+  <p class="quiet" id="hint"></p>
+  <div class="card">
+    <div class="legend">
+      <span><i style="background:var(--moving)"></i>Moving</span>
+      <span><i style="background:var(--still)"></i>Still</span>
+      <span><i class="unknown"></i>Unknown</span>
+    </div>
+    <div id="timeline"></div>
+  </div>
+
+  <h2>Repeated movements</h2>
+  <div id="repetitions"></div>
+
+  <h2>Measurements over time</h2>
+  <p class="quiet">Lines break where a point was not visible. Distances are in torso lengths.</p>
+  <div class="legend">
+    <span><i class="line" style="background:var(--left)"></i>Dancer's left</span>
+    <span><i class="line" style="background:var(--right)"></i>Dancer's right</span>
+  </div>
+  <div class="charts" id="charts"></div>
+
+  <h2>Lowest, highest and typical values</h2>
+  <p class="quiet">For the whole recording. A dash means there was not enough evidence for a number.
+  Measured is the share of frames with a value. It does not say how accurate the pose model was.</p>
+  <div class="card scroll" tabindex="0" role="region" aria-label="Values"><table id="metrics"></table></div>
+
+  <h2>Each movement and still part</h2>
+  <p class="quiet">Start and end times are accurate to about 0.1 to 0.2 seconds, less for slow movements.
+  Wobble is how far a still part varied. It includes the jitter of the pose model, so it is not a measure of balance.</p>
+  <p><label>Show<select id="filter">
+    <option value="moving">Movements</option><option value="still">Still parts</option><option value="all">Both</option>
+  </select></label></p>
+  <div class="card scroll" tabindex="0" role="region" aria-label="Movements"><table id="events"></table></div>
+  <p class="quiet" id="model"></p>
+</main>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const video = $("video"), tip = $("tip");
+const times = data.times, last = Math.max(times[times.length - 1], 1);
+
+// Text from the data is only ever added as text, never as HTML.
+function el(name, props = {}, ...children) {
+  const node = document.createElement(name);
+  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+function svg(name, props = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function clock(ms, digits = 1) {
+  const step = 10 ** digits, total = Math.round(ms / 1000 * step) / step;
+  const seconds = (total % 60).toFixed(digits);
+  return `${Math.floor(total / 60)}:${seconds.padStart(digits ? 3 + digits : 2, "0")}`;
+}
+const share = (x) => x > 0.99 && x < 1 ? "99%" : x > 0 && x < 0.01 ? "1%" : `${Math.round(x * 100)}%`;
+const number = (value, unit) => `${value.toLocaleString("en", {maximumFractionDigits: 2})}${unit}`.replace("-", "−");
+const shown = (r, sign) => r.value === null ? "–" : (sign && r.value > 0 ? "+" : "") + number(r.value, r.unit);
+
+// Video. It is linked, so it may have moved or use a format this browser cannot play.
+let canPlay = false;
+function seek(ms) {
+  if (!canPlay) return;
+  video.pause();
+  video.currentTime = ms / 1000;
+}
+function describeSeek() {
+  $("hint").textContent = canPlay
+    ? "Point at a chart to read it. Click a chart or a time to go to that moment in the video."
+    : "Point at a chart to read it. The video cannot be played here, so times are for finding the moment yourself.";
+}
+video.addEventListener("loadedmetadata", () => { canPlay = true; video.hidden = false; describeSeek(); });
+video.addEventListener("error", () => { canPlay = false; video.hidden = true; describeSeek(); });
+if (video.readyState >= 1) { canPlay = true; video.hidden = false; }
+describeSeek();
+const timeButton = (ms) => {
+  const button = el("button", {type: "button", class: "time"}, clock(ms));
+  button.addEventListener("click", () => { seek(ms); if (canPlay) video.scrollIntoView({block: "center"}); });
+  return button;
+};
+
+// Header
+$("source").textContent = data.title;
+$("model").textContent = `Pose model: ${data.model}`;
+for (const note of data.notes) $("notes").append(el("p", {}, `Note: ${note}`));
+const q = data.quality;
+for (const [label, value] of [
+  ["Length", clock(q.duration)],
+  ["Frames analyzed", q.frames.toLocaleString("en")],
+  ["Dancer found", share(q.person)],
+  ["Longest time without dancer", `${(q.gap / 1000).toFixed(1)} s`],
+]) $("tiles").append(el("div", {class: "card"}, el("span", {class: "quiet"}, label), el("b", {}, value)));
+
+// Shared time cursor for every chart
+const cursors = [];
+let cursorAt = null;
+function nearest(ms) {
+  let low = 0, high = times.length - 1;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (times[middle] < ms) low = middle + 1; else high = middle;
+  }
+  return low > 0 && ms - times[low - 1] < times[low] - ms ? low - 1 : low;
+}
+function moveCursor(index) {
+  cursorAt = index;
+  for (const cursor of cursors) cursor(index);
+}
+function showTip(x, y, rows) {
+  tip.replaceChildren(...rows);
+  tip.hidden = false;
+  const box = tip.getBoundingClientRect();
+  tip.style.left = `${Math.max(8, Math.min(x + 14, innerWidth - box.width - 8))}px`;
+  tip.style.top = `${y + 14 + box.height > innerHeight ? Math.max(8, y - box.height - 14) : y + 14}px`;
+}
+function interactive(root, left, width, total, rowsAt) {
+  const locate = (event) => {
+    const box = root.getBoundingClientRect();
+    return nearest(((event.clientX - box.left) * total / box.width - left) / width * last);
+  };
+  let y = 0;
+  const show = (index, clientX, clientY) => {
+    const box = root.getBoundingClientRect();
+    moveCursor(index);
+    showTip(clientX, clientY, rowsAt(index, clientY - box.top));
+  };
+  const hide = () => { tip.hidden = true; moveCursor(null); };
+  root.addEventListener("pointermove", (event) => { y = event.clientY; show(locate(event), event.clientX, y); });
+  root.addEventListener("pointerleave", hide);
+  root.addEventListener("blur", hide);
+  root.addEventListener("click", (event) => seek(times[locate(event)]));
+  root.addEventListener("keydown", (event) => {
+    const step = {ArrowLeft: -1, ArrowRight: 1, PageUp: -15, PageDown: 15}[event.key];
+    if (event.key === "Enter" && cursorAt !== null) seek(times[cursorAt]);
+    if (!step) return;
+    event.preventDefault();
+    const index = Math.max(0, Math.min(times.length - 1, (cursorAt ?? 0) + step));
+    const box = root.getBoundingClientRect();
+    show(index, box.left + (left + times[index] / last * width) * box.width / total, box.top + 8);
+  });
+}
+function timeTicks(width) {
+  const steps = [100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 1800000, 3600000];
+  const step = steps.find((s) => last / s <= width / 60) ?? 7200000;
+  const ticks = [];
+  for (let t = 0; t <= last; t += step) ticks.push([t, clock(t, step < 1000 ? 1 : 0)]);
+  return ticks;
+}
+function timeAxis(root, x, width, top, bottom) {
+  for (const [t, label] of timeTicks(width)) {
+    root.append(svg("line", {x1: x(t), x2: x(t), y1: top, y2: bottom, stroke: "var(--grid)"}));
+    root.append(svg("text", {x: x(t), y: bottom + 15, "text-anchor": "middle"}, label));
+  }
+}
+function cursorLine(root, x, top, bottom, extra = () => {}) {
+  const line = svg("line", {y1: top, y2: bottom, stroke: "var(--ink-2)", visibility: "hidden"});
+  root.append(line);
+  cursors.push((index) => {
+    line.setAttribute("visibility", index === null ? "hidden" : "visible");
+    if (index !== null) { line.setAttribute("x1", x(times[index])); line.setAttribute("x2", x(times[index])); }
+    extra(index);
+  });
+}
+
+// Charts are drawn at their real width, so text keeps its size.
+function drawTimeline() {
+  const holder = $("timeline"), total = Math.max(300, holder.clientWidth);
+  const left = total < 560 ? 148 : 170, width = total - left - 22, rowHeight = 22;
+  const bottom = data.rows.length * rowHeight + 6, height = bottom + 22;
+  const x = (t) => left + t / last * width;
+  const root = svg("svg", {viewBox: `0 0 ${total} ${height}`, tabindex: 0, role: "img",
+    "aria-label": "When each part moved, stayed still or was unknown. The tables below list the same information."});
+  timeAxis(root, x, width, 0, bottom);
+  data.rows.forEach((row, index) => {
+    const y = index * rowHeight + (index ? 6 : 0);
+    root.append(svg("text", {class: "row", x: left - 10, y: y + 14, "text-anchor": "end"}, row.name));
+    row.parts.forEach((part, i) => {
+      // A part ends at its last frame. Draw it up to the next part, minus a small gap.
+      const end = i + 1 < row.parts.length ? row.parts[i + 1].start : part.end;
+      const w = Math.max(1, x(end) - x(part.start) - (i + 1 < row.parts.length ? 2 : 0));
+      const look = part.state === "unknown"
+        ? {fill: "var(--surface)", stroke: "var(--axis)", x: x(part.start) + .5, y: y + 4.5, width: Math.max(.5, w - 1), height: 11}
+        : {fill: `var(--${part.state})`, x: x(part.start), y: y + 4, width: w, height: 12};
+      root.append(svg("rect", {...look, rx: Math.min(2, w / 2)}));
+    });
+  });
+  cursorLine(root, x, 0, bottom);
+  interactive(root, left, width, total, (index, y) => {
+    const row = data.rows[Math.max(0, Math.min(data.rows.length - 1, Math.floor((y - 3) / rowHeight)))];
+    const t = times[index], part = row.parts.findLast((p) => p.start <= t + .1);
+    const range = `${clock(part.start)} to ${clock(part.end)}`;
+    return [el("div", {}, el("b", {}, part.text)), el("div", {}, el("span", {}, row.name)), el("div", {}, el("span", {}, range)),
+      ...(row.limit ? [el("div", {}, row.limit)] : [])];
+  });
+  holder.replaceChildren(root);
+}
+
+function niceTicks(low, high) {
+  const rough = (high - low) / 4, power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 3, 5, 10].map((m) => m * power).find((s) => s >= rough * .999);
+  const ticks = [];
+  for (let i = Math.floor(low / step + 1e-6); i <= Math.ceil(high / step - 1e-6); i++) ticks.push(+(i * step).toFixed(6));
+  return ticks;
+}
+function drawChart(chart, card) {
+  card.append(el("h3", {}, chart.title), el("div", {class: "quiet"}, chart.note));
+  const colors = chart.lines.length > 1 ? ["var(--left)", "var(--right)"] : ["var(--ink-2)"];
+  const values = chart.lines.flatMap((line) => line.values).filter((v) => v !== null);
+  if (!values.length) { card.append(el("p", {class: "quiet"}, "Never visible in this recording.")); return; }
+  const total = Math.max(260, card.clientWidth - 34), left = 44, width = total - left - 18, top = 8, bottom = 138;
+  let low = values.reduce((a, b) => Math.min(a, b)), high = values.reduce((a, b) => Math.max(a, b));
+  // Do not magnify jitter: show at least 20 degrees or 0.4 torso lengths.
+  const least = chart.unit === "°" ? 20 : .4, middle = (low + high) / 2;
+  if (high - low < least) { low = middle - least / 2; high = middle + least / 2; }
+  if (chart.unit === "°") { low = Math.max(-180, low); high = Math.min(180, high); }
+  let ticks = niceTicks(low, high), floor = ticks[0], ceiling = ticks[ticks.length - 1];
+  if (chart.unit === "°") {
+    // No angle on this page goes beyond 180.
+    floor = Math.max(-180, floor); ceiling = Math.min(180, ceiling);
+    ticks = ticks.filter((tick) => tick >= floor && tick <= ceiling);
+  }
+  const x = (t) => left + t / last * width, y = (v) => bottom - (v - floor) / (ceiling - floor) * (bottom - top);
+  const root = svg("svg", {viewBox: `0 0 ${total} 160`, tabindex: 0, role: "img",
+    "aria-label": `${chart.title} over time. The table of values gives the lowest, highest and typical value.`});
+  for (const tick of ticks) {
+    root.append(svg("line", {x1: left, x2: left + width, y1: y(tick), y2: y(tick), stroke: "var(--grid)"}));
+    root.append(svg("text", {x: left - 6, y: y(tick) + 4, "text-anchor": "end"}, number(tick, chart.unit === "°" ? "°" : "")));
+  }
+  for (const [t, label] of timeTicks(width)) root.append(svg("text", {x: x(t), y: bottom + 17, "text-anchor": "middle"}, label));
+  const dots = chart.lines.map((line, i) => {
+    let path = "", pen = false;
+    line.values.forEach((v, k) => {
+      if (v === null) { pen = false; return; }
+      const alone = !pen && (k + 1 >= line.values.length || line.values[k + 1] === null);
+      path += `${pen ? "L" : "M"}${x(times[k]).toFixed(1)} ${y(v).toFixed(1)}${alone ? "h.01" : ""}`;
+      pen = true;
+    });
+    root.append(svg("path", {d: path, fill: "none", stroke: colors[i], "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+    return svg("circle", {r: 4, fill: colors[i], stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden"});
+  });
+  cursorLine(root, x, top, bottom, (index) => dots.forEach((dot, i) => {
+    const v = index === null ? null : chart.lines[i].values[index];
+    dot.setAttribute("visibility", v === null ? "hidden" : "visible");
+    if (v !== null) { dot.setAttribute("cx", x(times[index])); dot.setAttribute("cy", y(v)); }
+  }));
+  root.append(...dots);
+  interactive(root, left, width, total, (index) => [
+    el("div", {}, el("span", {}, clock(times[index], 2))),
+    ...chart.lines.map((line, i) => {
+      const v = line.values[index];
+      return el("div", {}, el("i", {style: `background:${colors[i]}`}),
+        el("b", {}, v === null ? "Not visible" : number(v, chart.unit)), " ", el("span", {}, line.name));
+    }),
+  ]);
+  card.append(root);
+}
+function draw() {
+  cursors.length = 0;
+  tip.hidden = true;
+  drawTimeline();
+  // Place every card first, because the number of cards decides how wide each one is.
+  const cards = data.charts.map(() => el("figure", {class: "card", style: "margin:0"}));
+  $("charts").replaceChildren(...cards);
+  data.charts.forEach((chart, i) => drawChart(chart, cards[i]));
+}
+
+// Tables
+function head(table, names) {
+  table.replaceChildren(el("thead", {}, el("tr", {}, ...names.map(([name, words]) => el("th", {scope: "col", ...(words && {class: "words"})}, name)))));
+  const body = el("tbody");
+  table.append(body);
+  return body;
+}
+const value = (result, sign) => el("td", result.value === null ? {class: "none"} : {}, shown(result, sign));
+const evidence = (result) => [
+  el("td", {}, share(result.coverage)),
+  el("td", {class: "words"}, result.issues.join(", ") || "None"),
+];
+const metrics = head($("metrics"), [["Measurement", 1], ["Lowest"], ["at"], ["Highest"], ["at"], ["Range"], ["Typical"], ["Fastest change"], ["at"], ["Measured"], ["Limits", 1]]);
+for (const metric of data.metrics) {
+  const r = metric.results, when = (x) => el("td", {}, x.at === null ? "–" : timeButton(x.at));
+  metrics.append(el("tr", {}, el("td", {class: "words"}, metric.name),
+    value(r.minimum), when(r.minimum), value(r.maximum), when(r.maximum),
+    value(r.range), value(r.median), value(r.fastest, true), when(r.fastest), ...evidence(r.maximum)));
+}
+function listEvents() {
+  const wanted = $("filter").value;
+  const rows = head($("events"), [["Start", 1], ["End", 1], ["What", 1], ["Change"], ["Fastest"], ["Typical"], ["Wobble"], ["Measured"], ["Limits", 1]]);
+  const events = data.events.filter((e) => wanted === "all" || e.state === wanted);
+  for (const e of events) {
+    const r = e.results, none = () => el("td", {});
+    rows.append(el("tr", {}, el("td", {class: "words"}, timeButton(e.start)), el("td", {class: "words"}, timeButton(e.end)),
+      el("td", {class: "words"}, e.text),
+      r.change ? value(r.change, true) : none(), r.fastest ? value(r.fastest, true) : none(),
+      r.median ? value(r.median) : none(), r.spread ? value(r.spread) : none(), ...evidence(r.change ?? r.median)));
+  }
+  if (!events.length) rows.append(el("tr", {}, el("td", {class: "words none", colspan: 9}, "None found.")));
+}
+$("filter").addEventListener("change", listEvents);
+listEvents();
+
+if (data.repetitions.length) {
+  const list = el("ul");
+  for (const r of data.repetitions) list.append(el("li", {}, `${r.name}: ${r.count} times, about every ${(r.period / 1000).toFixed(1)} s, from `, timeButton(r.start), " to ", timeButton(r.end)));
+  $("repetitions").append(list);
+} else $("repetitions").append(el("p", {class: "quiet"}, "None found. A movement has to happen at least three times with similar size and timing."));
+
+let drawnAt = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== drawnAt) { drawnAt = innerWidth; draw(); } });
+draw();
+</script>
+</body>
+</html>

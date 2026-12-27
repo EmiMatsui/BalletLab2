@@ -1,0 +1,171 @@
+{
+  "description": "Synthetic stick-figure motions with known answers. See README.md for the format.",
+  "motions": [
+    {
+      "id": "bend-and-stretch",
+      "family": "both knees bend and stretch, three times",
+      "seconds": 7,
+      "channels": {
+        "left_knee": [[0.5, 180], [1.5, 100], [2.5, 180], [3.5, 100], [4.5, 180], [5.5, 100], [6.5, 180]],
+        "right_knee": [[0.5, 180], [1.5, 100], [2.5, 180], [3.5, 100], [4.5, 180], [5.5, 100], [6.5, 180]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "left_knee_angle", "statistic": "minimum", "value": 100, "tolerance": 0.5, "at": [1.5, 3.5, 5.5]},
+          {"metric": "left_knee_angle", "statistic": "maximum", "value": 180, "tolerance": 0.5},
+          {"metric": "left_knee_angle", "statistic": "range", "value": 80, "tolerance": 0.5},
+          {"metric": "knee_angle_left_minus_right", "statistic": "range", "value": 0, "tolerance": 0.1}
+        ],
+        "movements": [
+          {"track": "left_knee_angle", "label": "flexion", "start": 0.5, "end": 1.5, "change": -80},
+          {"track": "left_knee_angle", "label": "extension", "start": 1.5, "end": 2.5, "change": 80}
+        ],
+        "repetitions": [
+          {"track": "left_knee_angle", "count": 3},
+          {"track": "right_knee_angle", "count": 3}
+        ],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "one-leg-rises",
+      "family": "one leg rises, stays up and comes down",
+      "seconds": 6,
+      "channels": {
+        "left_leg": [[1, 0], [2, 80], [4, 80], [5, 0]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "left_leg_elevation", "statistic": "maximum", "value": -10, "tolerance": 0.5},
+          {"metric": "left_leg_elevation", "statistic": "minimum", "value": -90, "tolerance": 0.5},
+          {"metric": "left_leg_elevation", "statistic": "fastest", "value": 150, "tolerance": 5, "either_sign": true},
+          {"metric": "leg_elevation_left_minus_right", "statistic": "maximum", "value": 80, "tolerance": 0.5},
+          {"metric": "left_knee_angle", "statistic": "median", "value": 180, "tolerance": 0.5}
+        ],
+        "movements": [
+          {"track": "left_leg_elevation", "label": "raising", "start": 1, "end": 2, "change": 80},
+          {"track": "left_leg_elevation", "label": "lowering", "start": 4, "end": 5, "change": -80}
+        ],
+        "repetitions": [],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "arms-open",
+      "family": "arms rise to the side and the elbows fold",
+      "seconds": 5,
+      "channels": {
+        "left_arm": [[1, 10], [2, 90]],
+        "right_arm": [[1, 10], [2, 90]],
+        "left_elbow": [[3, 180], [4, 120]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "left_upper_arm_elevation", "statistic": "range", "value": 80, "tolerance": 0.5},
+          {"metric": "left_elbow_angle", "statistic": "minimum", "value": 120, "tolerance": 0.5},
+          {"metric": "right_elbow_angle", "statistic": "range", "value": 0, "tolerance": 0.1}
+        ],
+        "movements": [
+          {"track": "right_upper_arm_elevation", "label": "raising", "start": 1, "end": 2, "change": 80},
+          {"track": "left_elbow_angle", "label": "flexion", "start": 3, "end": 4, "change": -60}
+        ],
+        "repetitions": [],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "travel",
+      "family": "the whole body crosses the picture",
+      "seconds": 4,
+      "channels": {
+        "hips_x": [[1, -0.75], [3, 0.75]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "hip_displacement_x", "statistic": "range", "value": 1.5, "tolerance": 0.01},
+          {"metric": "hip_displacement_y", "statistic": "range", "value": 0, "tolerance": 0.01}
+        ],
+        "movements": [
+          {"track": "hip_displacement_x", "label": "translation", "start": 1, "end": 3, "change": 1.5}
+        ],
+        "repetitions": [],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "turn-around",
+      "family": "the body turns to face away and back",
+      "seconds": 5,
+      "channels": {
+        "facing": [[1, 1], [2, -1], [3, -1], [4, 1]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "shoulder_span", "statistic": "maximum", "value": 0.5, "tolerance": 0.01},
+          {"metric": "shoulder_span", "statistic": "minimum", "value": -0.5, "tolerance": 0.01}
+        ],
+        "movements": [
+          {"track": "shoulder_span", "label": "turning", "start": 1, "end": 2, "change": -1},
+          {"track": "shoulder_span", "label": "turning", "start": 3, "end": 4, "change": 1}
+        ],
+        "repetitions": [],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "unregistered",
+      "family": null,
+      "seconds": 6,
+      "channels": {
+        "right_elbow": [[0.5, 170], [1.4, 60], [3.1, 145]],
+        "left_leg": [[1.2, 0], [2.3, 35], [2.9, 12], [4.4, 65]],
+        "left_knee": [[2, 180], [3.2, 115], [5, 160]],
+        "left_arm": [[0.8, 20], [4, 150]],
+        "hips_x": [[2.5, 0], [4.5, -0.6]]
+      },
+      "expected": {
+        "results": [
+          {"metric": "right_elbow_angle", "statistic": "minimum", "value": 60, "tolerance": 1, "at": [1.4]},
+          {"metric": "left_knee_angle", "statistic": "minimum", "value": 115, "tolerance": 0.5, "at": [3.2]},
+          {"metric": "left_upper_arm_elevation", "statistic": "range", "value": 130, "tolerance": 0.5},
+          {"metric": "hip_displacement_x", "statistic": "minimum", "value": -0.6, "tolerance": 0.01}
+        ],
+        "movements": [
+          {"track": "right_elbow_angle", "label": "flexion", "start": 0.5, "end": 1.4, "change": -110},
+          {"track": "right_elbow_angle", "label": "extension", "start": 1.4, "end": 3.1, "change": 85},
+          {"track": "left_knee_angle", "label": "flexion", "start": 2, "end": 3.2, "change": -65},
+          {"track": "hip_displacement_x", "label": "translation", "start": 2.5, "end": 4.5, "change": -0.6}
+        ],
+        "repetitions": [],
+        "unavailable": []
+      }
+    },
+    {
+      "id": "partly-hidden",
+      "family": "a leg rises while the other foot is never visible and nobody is seen at the end",
+      "seconds": 6,
+      "channels": {
+        "left_leg": [[1, 0], [2, 60], [3, 0]]
+      },
+      "hidden": [
+        {"landmarks": ["right_ankle", "right_heel", "right_foot_index"], "from": 0, "to": 6},
+        {"landmarks": ["left_wrist"], "from": 1, "to": 5},
+        {"landmarks": "all", "from": 5, "to": 6}
+      ],
+      "expected": {
+        "results": [
+          {"metric": "left_leg_elevation", "statistic": "maximum", "value": -30, "tolerance": 0.5, "issues": ["partly_missing"]}
+        ],
+        "movements": [
+          {"track": "left_leg_elevation", "label": "raising", "start": 1, "end": 2, "change": 60}
+        ],
+        "repetitions": [],
+        "unavailable": [
+          {"metric": "right_knee_angle", "issue": "not_measured"},
+          {"metric": "knee_angle_left_minus_right", "issue": "not_measured"},
+          {"metric": "left_elbow_angle", "issue": "low_coverage"}
+        ]
+      }
+    }
+  ]
+}
