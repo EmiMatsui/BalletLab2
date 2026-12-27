@@ -3,8 +3,8 @@
 A local, single-user web app for analyzing ballet movement from video.
 
 **Status: Phase 1 (pose estimation) in progress.** The web app only shows whether the backend is
-connected. Two pose estimators, MediaPipe and RTMW, work from Python on single images. There is no
-video input or motion analysis yet. See the
+connected. From the command line, you can draw the skeleton found by MediaPipe or RTMW on a video.
+There is no motion analysis yet. See the
 [implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
 
 ## Requirements
@@ -48,6 +48,17 @@ Open http://127.0.0.1:5183. The page should say "Backend connected". API documen
 http://127.0.0.1:8010/docs. Press Ctrl+C in each terminal to stop.
 
 If a port is already in use, set a different one in `.env` and restart both servers.
+
+## Preview a skeleton on a video
+
+    conda activate balletlab
+    cd backend
+    python -m motion_engine.pose.preview ../data/clip.mp4
+    python -m motion_engine.pose.preview ../data/clip.mp4 --estimator rtmw
+
+The result is saved in `data/previews/`, which Git ignores. The dancer's left side is orange and the
+right side is blue. Points the model could not find are left out. Add `--mirrored` if the video is a
+mirror view, or `--help` for all options.
 
 ## Test
 
