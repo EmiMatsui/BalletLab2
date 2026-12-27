@@ -5,8 +5,8 @@ A local, single-user web app for analyzing ballet movement from video.
 **Status: Phase 3 (comparison with a reference) in progress. Phases 1 and 2 are built, but still need
 real dance clips.** The web app only shows whether the backend is
 connected. From the command line, you can draw the skeleton found by MediaPipe or RTMW on a video, and create a
-report of what moved and when, and store reference performances. The method for lining up two
-performances exists as Python code only, so they cannot be compared yet. Motion analysis has not been tested on real dance clips. See the
+report of what moved and when, and store reference performances and
+compare a video with one. Motion analysis has not been tested on real dance clips. See the
 [implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
 
 ## Requirements
@@ -95,6 +95,20 @@ good example. Use `update ref-001 VIDEO` to add a newer recording and `remove re
 reference and its poses. The poses are saved in `data/references/`, which Git ignores. Videos are never
 copied, changed or deleted.
 
+## Compare a video with a reference
+
+    conda activate balletlab
+    cd backend
+    python -m motion_engine.comparison ref-001 ../data/attempt.mp4 --view front --camera fixed
+
+This prints three separate things: how the angles differ at matched moments, when things happen, and how
+long each movement lasts. Times refer to the original videos. Standing still before and after the
+movement is left out.
+
+Film both from the same side, with the whole body visible. The app refuses to compare different camera
+views or pose models, or recordings that hide too much. It does not give a score, and a difference is not
+a mistake. Nothing is saved.
+
 ## List clips for the benchmark
 
 Put videos you have permission to use in `data/clips/`, then describe each one:
@@ -135,7 +149,7 @@ need the pose models are skipped if the models are not downloaded.
 | Path | Contents |
 |---|---|
 | `backend/app/` | FastAPI application |
-| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation, reports, references and alignment |
+| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation, reports, references and comparison |
 | `backend/tests/` | Backend tests |
 | `frontend/` | React, TypeScript and Vite application |
 | `shared/fixtures/` | Synthetic or cleared test data |

@@ -46,6 +46,8 @@ Read the relevant phase before starting a ticket. Current status is in README.md
   never features. A reference is not a recognition example and not proof of correct technique.
 - `motion_engine/alignment/dtw.py` lines up two performances. Change its rules only together with
   `baseline.py`, the plain version that the tests compare it with.
+- `motion_engine/comparison` matches moments by the pattern of movement, never by raw angles, and measures
+  differences in degrees. Keep shape, timing and duration separate.
 - `frontend/src`: React and TypeScript. UI in `features/`, API calls in `services/`.
 - The browser calls `/api` on its own origin and Vite proxies it. Do not add permissive CORS.
 - The API binds to 127.0.0.1 only. Validate origins on WebSockets and limit upload sizes when added.
