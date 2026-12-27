@@ -5,7 +5,8 @@ A local, single-user web app for analyzing ballet movement from video.
 **Status: Phase 3 (comparison with a reference) in progress. Phases 1 and 2 are built, but still need
 real dance clips.** The web app only shows whether the backend is
 connected. From the command line, you can draw the skeleton found by MediaPipe or RTMW on a video, and create a
-report of what moved and when, and store reference performances. Comparing with them does not exist yet. Motion analysis has not been tested on real dance clips. See the
+report of what moved and when, and store reference performances. The method for lining up two
+performances exists as Python code only, so they cannot be compared yet. Motion analysis has not been tested on real dance clips. See the
 [implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
 
 ## Requirements
@@ -134,7 +135,7 @@ need the pose models are skipped if the models are not downloaded.
 | Path | Contents |
 |---|---|
 | `backend/app/` | FastAPI application |
-| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation, reports and references |
+| `backend/motion_engine/` | Pose estimation, motion measurements, segmentation, reports, references and alignment |
 | `backend/tests/` | Backend tests |
 | `frontend/` | React, TypeScript and Vite application |
 | `shared/fixtures/` | Synthetic or cleared test data |
