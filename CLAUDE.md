@@ -38,6 +38,8 @@ Read the relevant phase before starting a ticket. Current status is in README.md
 - `backend/app`: FastAPI. Routes in `api/`, Pydantic models in `schemas/`, all under `/api/v1`.
 - `backend/motion_engine`: motion analysis, independent of the web API. Pose data types are in
   `contracts/`, estimators in `pose/`. Estimators read local model files and never download.
+- Measure motion from `preprocessing/normalize.py` arrays, not raw landmarks. Positions there have y
+  up, true left and right even for mirror views, and NaN where a landmark is missing.
 - `frontend/src`: React and TypeScript. UI in `features/`, API calls in `services/`.
 - The browser calls `/api` on its own origin and Vite proxies it. Do not add permissive CORS.
 - The API binds to 127.0.0.1 only. Validate origins on WebSockets and limit upload sizes when added.

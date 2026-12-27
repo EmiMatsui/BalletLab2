@@ -13,14 +13,18 @@ run() { # name, directory, command...
 run ruff-lint backend python -m ruff check . &
 run ruff-format backend python -m ruff format --check . &
 run mypy backend python -m mypy &
-run pytest backend python -m pytest &
+# The two files that load real models are slow, so each runs separately.
+run pytest-estimators backend python -m pytest tests/test_pose_estimators.py &
+run pytest-benchmark backend python -m pytest tests/test_benchmark_pose.py &
+run pytest-rest backend python -m pytest --ignore tests/test_pose_estimators.py \
+  --ignore tests/test_benchmark_pose.py &
 run oxlint frontend npm run lint &
 run vitest frontend npm test &
 run build frontend npm run build & # includes the TypeScript check
 wait
 
 failed=0
-for name in ruff-lint ruff-format mypy pytest oxlint vitest build; do
+for name in ruff-lint ruff-format mypy pytest-estimators pytest-benchmark pytest-rest oxlint vitest build; do
   code=$(cat "$logs/$name.exit" 2>/dev/null || echo missing)
   echo "=== $name (exit $code)"
   cat "$logs/$name.log"

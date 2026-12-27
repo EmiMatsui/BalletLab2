@@ -61,3 +61,30 @@ SHARED_BODY_LANDMARKS: Final = (
     "nose",
     *_pairs("eye", "ear", "shoulder", "elbow", "wrist", "hip", "knee", "ankle", "heel"),
 )
+
+
+def _face_mirror(index: int) -> int:
+    """The face point on the other side, in the 68-point layout COCO-WholeBody uses."""
+    if index in (40, 41, 46, 47):  # lower eyelids
+        return 87 - index
+    for first, last, total in (
+        (0, 16, 16),  # jaw
+        (17, 26, 43),  # eyebrows
+        (31, 35, 66),  # nostrils
+        (36, 45, 81),  # upper eyelids and eye corners
+        (48, 54, 102),  # outer upper lip
+        (55, 59, 114),  # outer lower lip
+        (60, 64, 124),  # inner upper lip
+        (65, 67, 132),  # inner lower lip
+    ):
+        if first <= index <= last:
+            return total - index
+    return index  # bridge of the nose
+
+
+def mirror_name(name: str) -> str:
+    """The same landmark on the other side of the body. Central points return themselves."""
+    if name.startswith("face_"):
+        return f"face_{_face_mirror(int(name.removeprefix('face_')))}"
+    swap = {"left": "right", "right": "left"}
+    return "_".join(swap.get(part, part) for part in name.split("_"))
