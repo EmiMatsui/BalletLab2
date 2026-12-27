@@ -49,6 +49,7 @@ def _series(
         values=values,
         estimator=motion.estimator,
         circular=circular,
+        smoothing=motion.smoothing,
     )
 
 
@@ -114,6 +115,7 @@ def bilateral_difference(metric: str, left: FeatureSeries, right: FeatureSeries)
         left.unit == right.unit
         and left.space == right.space
         and left.version == right.version
+        and left.smoothing == right.smoothing
         and left.estimator == right.estimator
         and np.array_equal(left.frame_ids, right.frame_ids)
         and np.array_equal(left.timestamps_ms, right.timestamps_ms)

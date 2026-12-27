@@ -35,6 +35,8 @@ class FeatureSeries:
     estimator: EstimatorMetadata
     circular: bool = False
     """Values wrap around, so 179 and -179 degrees are 2 degrees apart."""
+    smoothing: str | None = None
+    """The filter applied to the landmarks before measuring."""
     version: str = FEATURE_VERSION
 
     def __post_init__(self) -> None:

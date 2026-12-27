@@ -66,6 +66,8 @@ class MotionArrays:
     """The source was a mirror view, and sides and directions were swapped back."""
     body_scale: float | None = None
     """Torso length used as the unit, in the unit of the source space. Body spaces only."""
+    smoothing: str | None = None
+    """The filter applied to the positions, or None for the estimator's own output."""
     version: str = NORMALIZATION_VERSION
 
     def __post_init__(self) -> None:
