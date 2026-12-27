@@ -15,4 +15,8 @@ select = ["E", "F", "I", "B", "UP"]
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["app", "tests"]
+files = ["app", "motion_engine", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["mediapipe.*", "rtmlib.*"]
+ignore_missing_imports = true

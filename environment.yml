@@ -1,4 +1,4 @@
-# Phase 0 dependencies only. Add ML/video/database packages in the phase that needs them.
+# Add packages only in the phase that needs them.
 name: balletlab
 channels:
   - defaults
@@ -6,11 +6,20 @@ dependencies:
   - python=3.11
   - pip
   - pip:
+      - -c backend/constraints.txt
       # Runtime
       - fastapi==0.168.5
       - uvicorn==0.58.0
       - pydantic==2.14.4
       - pydantic-settings==2.16.4
+      # Pose estimation (Phase 1). Do not upgrade MediaPipe without reading
+      # docs/decisions/0002: later versions send usage metrics to Google.
+      - mediapipe==0.10.21
+      - rtmlib==0.0.16
+      - onnxruntime==1.32.0
+      - numpy==1.26.4
+      - opencv-python==4.11.0.86
+      - opencv-contrib-python==4.11.0.86
       # Development
       - httpx2==2.18.2
       - pytest==9.2.0

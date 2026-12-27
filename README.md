@@ -2,8 +2,9 @@
 
 A local, single-user web app for analyzing ballet movement from video.
 
-**Status: Phase 0 (foundation).** The backend, frontend and their connection work. There is no
-video input, pose estimation or motion analysis yet. See the
+**Status: Phase 1 (pose estimation) in progress.** The web app only shows whether the backend is
+connected. Two pose estimators, MediaPipe and RTMW, work from Python on single images. There is no
+video input or motion analysis yet. See the
 [implementation plan](docs/BalletLab_2.0_Local_First_Implementation_Plan.md).
 
 ## Requirements
@@ -18,7 +19,15 @@ From the repository root:
 
     conda env create -f environment.yml    # first time
     conda env update -f environment.yml    # if the balletlab environment already exists
-    cd frontend && npm ci
+    (cd frontend && npm ci)
+
+Download the pose models (about 90 MB, saved in `models/`):
+
+    conda activate balletlab
+    cd backend && python -m motion_engine.pose.models
+
+`pip check` reports that MediaPipe is not supported on this platform. This is expected; see
+[decision 0002](docs/decisions/0002-pose-estimator-candidates.md), which also covers model licenses.
 
 No `.env` file is needed. To change ports, copy `.env.example` to `.env` and edit it.
 
@@ -45,17 +54,21 @@ If a port is already in use, set a different one in `.env` and restart both serv
     conda activate balletlab
     ./scripts/check.sh
 
-This runs Ruff, mypy, pytest, oxlint, Vitest, the TypeScript check and a production build.
+This runs Ruff, mypy, pytest, oxlint, Vitest, the TypeScript check and a production build. Tests that
+need the pose models are skipped if the models are not downloaded.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `backend/` | FastAPI application and tests |
+| `backend/app/` | FastAPI application |
+| `backend/motion_engine/` | Pose data contracts and estimators |
+| `backend/tests/` | Backend tests |
 | `frontend/` | React, TypeScript and Vite application |
 | `shared/fixtures/` | Synthetic or cleared test data |
 | `scripts/` | Development scripts |
 | `docs/` | Plan, decisions, experiments and benchmarks |
+| `models/` | Downloaded model files, ignored by Git |
 | `data/` | Private local data, ignored by Git |
 
 ## Privacy
