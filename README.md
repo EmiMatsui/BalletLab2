@@ -75,6 +75,18 @@ Put videos you have permission to use in `data/clips/`, then describe each one:
 Use the same `--group` for clips from one recording session. `check` verifies the files and shows
 what is still missing. The videos and the list stay on this machine.
 
+## Compare the pose models
+
+After listing clips, close other heavy apps, plug in the Mac, and run:
+
+    conda activate balletlab
+    cd backend
+    python -m motion_engine.benchmark.pose
+
+This runs MediaPipe and RTMW on every clip, three rounds each, and saves a report in
+`data/benchmarks/`. It measures speed, memory and how often points are found, not accuracy. See
+[experiment E01](docs/experiments/E01-pose-estimators.md).
+
 ## Test
 
     conda activate balletlab

@@ -14,6 +14,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from motion_engine.pose.base import PoseEstimator
+from motion_engine.pose.factory import ESTIMATOR_NAMES, create_estimator
 from motion_engine.pose.overlay import draw_pose, missing_body_landmarks
 from motion_engine.pose.video import DecodeReport, VideoError, VideoReader
 
@@ -103,21 +104,10 @@ def write_preview(
     return summary
 
 
-def _create_estimator(name: str) -> PoseEstimator:
-    # Imported on demand so only the chosen model's libraries use memory.
-    if name == "rtmw":
-        from motion_engine.pose.rtmw_estimator import RtmwPoseEstimator
-
-        return RtmwPoseEstimator()
-    from motion_engine.pose.mediapipe_estimator import MediaPipePoseEstimator
-
-    return MediaPipePoseEstimator()
-
-
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Draw the estimated skeleton on a video.")
     parser.add_argument("video", type=Path)
-    parser.add_argument("--estimator", choices=("mediapipe", "rtmw"), default="mediapipe")
+    parser.add_argument("--estimator", choices=ESTIMATOR_NAMES, default="mediapipe")
     parser.add_argument("--output", type=Path, help="an .mp4 path; default: data/previews/")
     parser.add_argument("--mirrored", action="store_true", help="the video is a mirror view")
     parser.add_argument("--overwrite", action="store_true")
@@ -134,7 +124,7 @@ def main(arguments: list[str] | None = None) -> int:
         parser.error(f"{output} already exists; use --overwrite to replace it")
 
     try:
-        with _create_estimator(args.estimator) as estimator:
+        with create_estimator(args.estimator) as estimator:
             summary = write_preview(args.video, output, estimator, mirrored=args.mirrored)
     except (FileNotFoundError, VideoError) as error:
         print(f"error: {error}", file=sys.stderr)
